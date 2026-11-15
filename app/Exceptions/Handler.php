@@ -41,6 +41,11 @@ class Handler extends ExceptionHandler
      */
     public function render($request, Throwable $exception)
     {
+        // Error validasi: kembalikan detail per field dengan status 422 (sama seperti praktikum)
+        if ($exception instanceof ValidationException) {
+            return response()->json($exception->errors(), 422);
+        }
+
         if (env('APP_DEBUG')) {
             return parent::render($request, $exception);
         }
@@ -57,9 +62,6 @@ class Handler extends ExceptionHandler
         } elseif ($exception instanceof AuthorizationException) {
             $status = Response::HTTP_FORBIDDEN;
             $message = 'HTTP_FORBIDDEN';
-        } elseif ($exception instanceof ValidationException) {
-            $status = Response::HTTP_BAD_REQUEST;
-            $message = 'HTTP_BAD_REQUEST';
         } elseif ($exception instanceof HttpException) {
             $status = $exception->getStatusCode();
             $message = $exception->getMessage();

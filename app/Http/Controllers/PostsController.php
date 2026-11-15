@@ -6,6 +6,7 @@ use App\Models\Post;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Symfony\Component\HttpFoundation\AcceptHeader;
+use illuminate\Support\Facades\Auth;
 
 class PostsController extends Controller
 {
@@ -51,7 +52,7 @@ class PostsController extends Controller
             }
 
             // 2. KONDISI JIKA $id KOSONG (Menampilkan semua data dengan Pagination)
-            $posts = Post::orderBy("id", "DESC")->paginate(2)->toArray();
+            $posts = Post::Where(['user_id' => Auth::user()->id])->OrderBy("id", "DESC")->paginate(2)->toArray();
             $response = [
                 "total_count" => $posts['total'],
                 "limit" => $posts['per_page'],
@@ -88,7 +89,7 @@ class PostsController extends Controller
             return response()->json(['message' => 'Not Acceptable!'], 406);
         }
     }
-    
+
 
     /**
      * MENAMBAH DATA BARU
@@ -117,7 +118,7 @@ class PostsController extends Controller
 
                 // Menyimpan data baru ke database menggunakan Eloquent Model
                 if ($validator->fails()) {
-                    return response()->json( $validator->errors(), 400);
+                    return response()->json($validator->errors(), 400);
                 }
 
                 $post = Post::create($input);
@@ -164,7 +165,7 @@ class PostsController extends Controller
                 $validator = Validator::make($inputs, $validationRules);
 
                 if ($validator->fails()) {
-                    return response()->json( $validator->errors(), 400);
+                    return response()->json($validator->errors(), 400);
                 }
 
                 // Melakukan update data

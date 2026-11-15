@@ -39,12 +39,22 @@ $router->get('/', function () use ($router) {
 
 // $router->get('/users/{id}', 'UsersController@index'); // jika ada parameter id, maka akan mengembalikan user dengan id tersebut, jika tidak ada maka akan mengembalikan "User tidak ditemukan"
 
-// Untuk Latihan Post
-$router->get('/posts', 'PostsController@getposts');
-$router->get('/posts/{id}', 'PostsController@getposts');
-$router->post('/posts', 'PostsController@storePost');
-$router->put('/posts/{id}', 'PostsController@updatePost');
-$router->delete('/posts/{id}', 'PostsController@destroyPost');
+// // Untuk Latihan Post
+// $router->get('/posts', 'PostsController@getposts');
+// $router->get('/posts/{id}', 'PostsController@getposts');
+// $router->post('/posts', 'PostsController@storePost');
+// $router->put('/posts/{id}', 'PostsController@updatePost');
+// $router->delete('/posts/{id}', 'PostsController@destroyPost');
+
+// Post
+// Post (harus login)
+$router->group(['middleware' => ['auth']], function () use ($router) {
+    $router->get('/posts', 'PostsController@getposts');
+    $router->get('/posts/{id}', 'PostsController@getposts');
+    $router->post('/posts', 'PostsController@storePost');
+    $router->put('/posts/{id}', 'PostsController@updatePost');
+    $router->delete('/posts/{id}', 'PostsController@destroyPost');
+});
 
 
 $router->get('/all-data', 'AlldataController@getAllData');
@@ -100,4 +110,27 @@ $router->get('/perpustakaan', 'PerpustakaanController@getPerpustakaan');
 $router->get('/perpustakaan/{id}', 'PerpustakaanController@getPerpustakaan');
 $router->post('/perpustakaan', 'PerpustakaanController@storePerpustakaan');
 $router->put('/perpustakaan/{id}', 'PerpustakaanController@updatePerpustakaan');
-$router->delete('/perpustakaan/{id}', 'PerpustakaanController@destroyPerpustakaan');    
+$router->delete('/perpustakaan/{id}', 'PerpustakaanController@destroyPerpustakaan');
+
+
+
+// authentication
+$router->group(['prefix' => 'auth'], function () use ($router) {
+    // Matches "/auth/register"
+    $router->post('/register', 'AuthController@register');
+    $router->post('/login', 'AuthController@login');
+});
+
+
+
+
+
+
+// Notes (harus login)
+$router->group(['middleware' => ['auth']], function () use ($router) {
+    $router->get('/notes', 'NotesController@getNotes');
+    $router->get('/notes/{id}', 'NotesController@getNotes');
+    $router->post('/notes', 'NotesController@storeNote');
+    $router->put('/notes/{id}', 'NotesController@updateNote');
+    $router->delete('/notes/{id}', 'NotesController@destroyNote');
+});
