@@ -46,8 +46,7 @@ $router->get('/', function () use ($router) {
 // $router->put('/posts/{id}', 'PostsController@updatePost');
 // $router->delete('/posts/{id}', 'PostsController@destroyPost');
 
-// Post
-// Post (harus login)
+// Post (harus login, hak akses dicek lewat Gate: admin & editor)
 $router->group(['middleware' => ['auth']], function () use ($router) {
     $router->get('/posts', 'PostsController@getposts');
     $router->get('/posts/{id}', 'PostsController@getposts');
@@ -57,8 +56,11 @@ $router->group(['middleware' => ['auth']], function () use ($router) {
 });
 
 
-$router->get('/all-data', 'AlldataController@getAllData');
-
+// Public (reader, tidak perlu login)
+$router->get('/public/posts', 'Public\PostsController@index');
+$router->get('/public/post/{id}', 'Public\PostsController@show');
+$router->get('/public/posts/{id}', 'Public\PostsController@show');
+$router->post('/public/posts', 'Public\PostsController@create');
 
 // Route untuk melihat semua data sekaligus
 $router->get('/all-data', 'AllDataController@getAllData');
