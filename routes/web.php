@@ -57,10 +57,11 @@ $router->group(['middleware' => ['auth']], function () use ($router) {
 
 
 // Public (reader, tidak perlu login)
-$router->get('/public/posts', 'Public\PostsController@index');
-$router->get('/public/post/{id}', 'Public\PostsController@show');
-$router->get('/public/posts/{id}', 'Public\PostsController@show');
-$router->post('/public/posts', 'Public\PostsController@create');
+$router->get('/public/posts', 'PublicController\PostsController@index');
+$router->get('/public/post/{id}', 'PublicController\PostsController@show');
+$router->get('/public/posts/{id}', 'PublicController\PostsController@show');
+$router->get('/public/posts/{id}/comments', 'PublicController\PostsController@comments');
+$router->post('/public/posts', 'PublicController\PostsController@create');
 
 // Route untuk melihat semua data sekaligus
 $router->get('/all-data', 'AllDataController@getAllData');
@@ -135,4 +136,12 @@ $router->group(['middleware' => ['auth']], function () use ($router) {
     $router->post('/notes', 'NotesController@storeNote');
     $router->put('/notes/{id}', 'NotesController@updateNote');
     $router->delete('/notes/{id}', 'NotesController@destroyNote');
+});
+
+
+// Comment & Profile (harus login)
+$router->group(['middleware' => ['auth']], function () use ($router) {
+    $router->post('/posts/{id}/comments', 'CommentsController@store');
+    $router->get('/profile', 'ProfilesController@show');
+    $router->post('/profile', 'ProfilesController@store');
 });

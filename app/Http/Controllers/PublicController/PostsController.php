@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Public;
+namespace App\Http\Controllers\PublicController;
 
 use App\Http\Controllers\Controller;
 use App\Models\Comment;
@@ -25,7 +25,10 @@ class PostsController extends Controller
             return response()->json(['message' => 'Not Acceptable!'], 406);
         }
 
-        $paginator = Post::where('status', 'published')->orderBy('id', 'DESC')->paginate(2);
+        $paginator = Post::with(['user' => function ($query) {
+            // id wajib disertakan karena merupakan foreign key
+            $query->select('id', 'name');
+        }])->where('status', 'published')->orderBy('id', 'DESC')->paginate(10);
         $posts = $paginator->toArray();
 
         if ($acceptHeader === 'application/json') {
@@ -48,6 +51,7 @@ class PostsController extends Controller
             $node->addChild('status', $item->status);
             $node->addChild('content', htmlspecialchars($item->content));
             $node->addChild('user_id', $item->user_id);
+            $node->addChild('author', htmlspecialchars($item->user->name ?? ''));
             $node->addChild('created_at', $item->created_at);
             $node->addChild('updated_at', $item->updated_at ?? '');
         }
@@ -66,7 +70,11 @@ class PostsController extends Controller
             return response()->json(['message' => 'Not Acceptable!'], 406);
         }
 
-        $post = Post::where('id', $id)->where('status', 'published')->first();
+        $post = Post::with(['user' => function ($query) {
+            // id wajib disertakan karena merupakan foreign key
+            // id dan name adalah field di table users
+            $query->select('id', 'name');
+        }])->where('id', $id)->where('status', 'published')->first();
 
         if (!$post) {
             abort(404, 'Post not found');
@@ -82,6 +90,7 @@ class PostsController extends Controller
         $xml->addChild('status', $post->status);
         $xml->addChild('content', htmlspecialchars($post->content));
         $xml->addChild('user_id', $post->user_id);
+        $xml->addChild('author', htmlspecialchars($post->user->name ?? ''));
         $xml->addChild('created_at', $post->created_at);
         $xml->addChild('updated_at', $post->updated_at ?? '');
 
@@ -127,5 +136,34 @@ class PostsController extends Controller
         $comment = Comment::create($input);
 
         return response()->json($comment, 201);
+    }
+
+    /**
+     * GET /public/posts/{id}/comments
+     * Daftar komentar pada sebuah post, setiap komentar memuat object user.
+     */
+    public function comments(Request $request, $id)
+    {
+        $acceptHeader = $request->header('Accept');
+
+        if ($acceptHeader !== 'application/json') {
+            return response()->json(['message' => 'Not Acceptable!'], 406);
+        }
+
+        $post = Post::where('id', $id)->where('status', 'published')->first();
+
+        if (!$post) {
+            abort(404, 'Post not found');
+        }
+
+        $comments = Comment::with(['user' => function ($query) {
+            $query->select('id', 'name');
+        }])->where('post_id', $id)->orderBy('id', 'DESC')->get();
+
+        return response()->json([
+            'post_id' => $post->id,
+            'total_count' => $comments->count(),
+            'data' => $comments
+        ], 200);
     }
 }
