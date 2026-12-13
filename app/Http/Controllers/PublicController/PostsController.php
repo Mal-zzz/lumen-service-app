@@ -166,4 +166,27 @@ class PostsController extends Controller
             'data' => $comments
         ], 200);
     }
+
+    /**
+     * GET /public/post/image/{imageName}
+     * Menampilkan image post. Hanya image milik post berstatus "published".
+     */
+    public function image($imageName)
+    {
+        // basename() mencegah path traversal (mis. ../../.env)
+        $imageName = basename($imageName);
+        $imagePath = storage_path('uploads/image_post') . '/' . $imageName;
+
+        $isPublished = Post::where('image', $imageName)->where('status', 'published')->exists();
+
+        if ($isPublished && file_exists($imagePath)) {
+            $mime = function_exists('mime_content_type')
+                ? mime_content_type($imagePath)
+                : 'image/jpeg';
+
+            return response(file_get_contents($imagePath), 200)->header('Content-Type', $mime);
+        }
+
+        return response()->json(['message' => 'Image not found'], 404);
+    }
 }

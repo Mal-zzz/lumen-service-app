@@ -11,9 +11,10 @@ class CreateProfilesTable extends Migration
         Schema::create('profiles', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('user_id')->unique(); // one to one
-            $table->text('bio')->nullable();
-            $table->string('phone', 20)->nullable();
-            $table->text('address')->nullable();
+            $table->string('first_name', 100);
+            $table->string('last_name', 100);
+            $table->text('summary');
+            $table->string('image', 100)->nullable();
             $table->timestamps();
         });
     }

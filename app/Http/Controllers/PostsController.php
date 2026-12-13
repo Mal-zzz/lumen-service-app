@@ -23,6 +23,50 @@ class PostsController extends Controller
     }
 
     /**
+     * Folder penyimpanan gambar post.
+     */
+    private function imageDir()
+    {
+        return storage_path('uploads/image_post');
+    }
+
+    /**
+     * Hapus file gambar milik post (jika ada).
+     */
+    private function deleteImage(Post $post)
+    {
+        if ($post->image) {
+            $path = $this->imageDir() . '/' . basename($post->image);
+            if (file_exists($path)) {
+                unlink($path);
+            }
+        }
+    }
+
+    /**
+     * Simpan gambar upload untuk sebuah post, gambar lama dihapus lebih dulu.
+     * Nama file: post_{id}_{timestamp}.{ext}
+     * Mengembalikan nama file yang tersimpan.
+     */
+    private function saveImage($file, Post $post)
+    {
+        $dir = $this->imageDir();
+        if (!is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+
+        $this->deleteImage($post);
+
+        // ekstensi diambil dari isi file (bukan dari nama file kiriman client)
+        $extension = $file->guessExtension() ?: 'jpg';
+        $imageName = 'post_' . $post->id . '_' . time() . '.' . $extension;
+
+        $file->move($dir, $imageName);
+
+        return $imageName;
+    }
+
+    /**
      * Ubah satu post menjadi node XML.
      */
     private function appendPostXml(\SimpleXMLElement $parent, $post)
@@ -116,6 +160,8 @@ class PostsController extends Controller
 
     /**
      * MENAMBAH DATA BARU (admin & editor)
+     * Content-Type: application/json, atau multipart/form-data
+     * jika sekalian mengupload image (field: image).
      */
     public function storePost(Request $request)
     {
@@ -123,9 +169,11 @@ class PostsController extends Controller
 
         if ($acceptHeader === 'application/json' || $acceptHeader === 'application/xml') {
 
-            $contentTypeHeader = $request->header('Content-Type');
+            $contentTypeHeader = (string) $request->header('Content-Type');
+            $isJson = $contentTypeHeader === 'application/json';
+            $isMultipart = strpos($contentTypeHeader, 'multipart/form-data') === 0;
 
-            if ($contentTypeHeader === 'application/json') {
+            if ($isJson || $isMultipart) {
 
                 // authorization
                 if (Gate::denies('create-post')) {
@@ -139,7 +187,8 @@ class PostsController extends Controller
                     'title' => 'required|min:5',
                     'content' => 'required|min:10',
                     'status' => 'required|in:draft,published',
-                    'user_id' => 'sometimes|exists:users,id'
+                    'user_id' => 'sometimes|exists:users,id',
+                    'image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048'
                 ];
 
                 $validator = Validator::make($input, $validationRules);
@@ -156,7 +205,14 @@ class PostsController extends Controller
                     $input['user_id'] = $user->id;
                 }
 
-                $post = Post::create($input);
+                $data = array_intersect_key($input, array_flip(['title', 'content', 'status', 'user_id']));
+                $post = Post::create($data);
+
+                // jika ada image yang diupload
+                if ($request->hasFile('image')) {
+                    $post->image = $this->saveImage($request->file('image'), $post);
+                    $post->save();
+                }
 
                 return response()->json($post, 201);
             }
@@ -244,11 +300,52 @@ class PostsController extends Controller
             }
             // authorization end
 
+            // hapus file image milik post
+            $this->deleteImage($post);
+
             $post->delete();
 
             return response()->json(['message' => 'delete successfully', 'post_id' => $id], 200);
         }
 
         return response()->json(['message' => 'Not Acceptable!'], 406);
+    }
+
+    /**
+     * UPLOAD / GANTI IMAGE POST   (POST /posts/{id}/image)
+     * Body (form-data): image (file)
+     * - admin  : semua post
+     * - editor : hanya post miliknya
+     */
+    public function uploadImage(Request $request, $id)
+    {
+        if ($request->header('Accept') !== 'application/json') {
+            return response()->json(['message' => 'Not Acceptable!'], 406);
+        }
+
+        $post = Post::find($id);
+
+        if (!$post) {
+            abort(404, 'Post not found');
+        }
+
+        // authorization
+        if (Gate::denies('update-post', $post)) {
+            return $this->forbidden();
+        }
+        // authorization end
+
+        $validator = Validator::make($request->all(), [
+            'image' => 'required|image|mimes:jpg,jpeg,png|max:2048'
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json($validator->errors(), 400);
+        }
+
+        $post->image = $this->saveImage($request->file('image'), $post);
+        $post->save();
+
+        return response()->json($post, 200);
     }
 }

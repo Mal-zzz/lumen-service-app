@@ -12,7 +12,7 @@
         protected $table = 'posts';
 
         // define column name
-        protected $fillable = array('title', 'content', 'status', 'user_id');
+        protected $fillable = array('title', 'content', 'status', 'user_id', 'image');
 
         public $timestamps = true;
 

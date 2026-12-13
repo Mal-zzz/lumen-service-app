@@ -8,7 +8,7 @@ class Profile extends Model
 {
     protected $table = 'profiles';
 
-    protected $fillable = ['user_id', 'bio', 'phone', 'address'];
+    protected $fillable = ['user_id', 'first_name', 'last_name', 'summary', 'image'];
 
     public $timestamps = true;
 
